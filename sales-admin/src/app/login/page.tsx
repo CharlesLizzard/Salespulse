@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { normalizeLoginAccount } from "@/lib/auth-input";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -49,6 +50,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const accountPreview = normalizeLoginAccount(email);
 
   useEffect(() => {
     if (isClientMounted && isHydrated && currentUser) {
@@ -260,20 +262,25 @@ export default function LoginPage() {
                 htmlFor="login-email"
                 className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                工作邮箱
+                账号 / 邮箱
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   id="login-email"
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 py-2.5 pr-3 pl-9 text-sm text-slate-900 outline-hidden transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
-                  placeholder="请输入工作邮箱"
+                  placeholder="如 sales1 或 name@qq.com"
                 />
               </div>
+              {email.trim() && accountPreview.ok && accountPreview.autoCompleted && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  系统将自动补全为：<span className="font-medium text-blue-600">{accountPreview.email}</span>
+                </p>
+              )}
             </div>
 
             <div>

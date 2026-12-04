@@ -19,6 +19,7 @@ import type {
   UserRole,
 } from "@/types/domain";
 import { calculateOrderCommission, validateCommissionTiers } from "@/lib/commission";
+import { normalizeLoginAccount } from "@/lib/auth-input";
 import { createSeedState } from "@/lib/seed-data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -232,14 +233,23 @@ function appendLog(
 
 function translateAuthError(message: string): string {
   const lower = message.toLowerCase();
+  if (lower.includes("rate limit")) {
+    return "验证邮件发送过于频繁（触发 Supabase 免费版发信限流），请稍后再试，或在 Supabase 后台关闭 Confirm email / 配置自定义 SMTP";
+  }
+  if (
+    lower.includes("unable to validate email") ||
+    lower.includes("invalid format")
+  ) {
+    return "账号格式不受支持，请使用英文字母/数字简写（如 sales1）或完整邮箱（如 name@qq.com）";
+  }
   if (lower.includes("invalid login credentials")) {
-    return "邮箱或密码不正确，请核对后重试";
+    return "账号/邮箱或密码不正确，请核对后重试";
   }
   if (lower.includes("email not confirmed")) {
     return "该账号尚未完成邮箱验证，请先到注册邮箱点击确认链接";
   }
   if (lower.includes("user already registered")) {
-    return "该邮箱已注册，请直接切换到「登录」页签";
+    return "该账号或邮箱已注册，请直接切换到「已有账号登录」";
   }
   if (lower.includes("password should be at least")) {
     return "密码长度至少需要 6 位";
@@ -357,7 +367,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const login = async (email: string, password: string): Promise<ActionResult> => {
-    const normalized = email.trim().toLowerCase();
+    const accountCheck = normalizeLoginAccount(email);
+    if (!accountCheck.ok) {
+      return { ok: false, error: accountCheck.error };
+    }
+    const normalized = accountCheck.email;
 
     if (CLOUD_MODE && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -381,7 +395,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       (e) => e.email.toLowerCase() === normalized && e.password === password,
     );
     if (!user) {
-      return { ok: false, error: "邮箱或密码不正确，请重试或点击下方演示账号快捷登录" };
+      return { ok: false, error: "账号/邮箱或密码不正确，请重试或点击下方演示账号快捷登录" };
     }
     if (!user.active) {
       return { ok: false, error: "该员工账号已被停用，请联系管理员恢复" };
@@ -395,12 +409,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: "仅云端模式支持自助注册" };
     }
     const name = input.name.trim();
-    const email = input.email.trim().toLowerCase();
     const team = input.team?.trim() || "华东直销一组";
     if (!name) return { ok: false, error: "请输入姓名" };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { ok: false, error: "请输入有效的邮箱地址" };
+
+    const accountCheck = normalizeLoginAccount(input.email);
+    if (!accountCheck.ok) {
+      return { ok: false, error: accountCheck.error };
     }
+    const email = accountCheck.email;
+
     if (input.password.length < 6) {
       return { ok: false, error: "密码长度至少需要 6 位" };
     }
@@ -913,15 +930,17 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     const name = input.name.trim();
-    const email = input.email.trim().toLowerCase();
     const team = input.team.trim() || "华东直销一组";
 
     if (!name) return { ok: false, error: "请输入员工姓名" };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { ok: false, error: "请输入有效的邮箱地址" };
+    const accountCheck = normalizeLoginAccount(input.email);
+    if (!accountCheck.ok) {
+      return { ok: false, error: accountCheck.error };
     }
+    const email = accountCheck.email;
+
     if (state.employees.some((e) => e.email.toLowerCase() === email)) {
-      return { ok: false, error: "该邮箱已存在，请更换邮箱" };
+      return { ok: false, error: "该账号/邮箱已存在，请更换" };
     }
 
     const newEmp: Employee = {

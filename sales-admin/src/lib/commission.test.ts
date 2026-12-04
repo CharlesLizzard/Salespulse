@@ -6,6 +6,7 @@ import {
   matchCommissionTier,
   validateCommissionTiers,
 } from "./commission.ts";
+import { normalizeLoginAccount } from "./auth-input.ts";
 import { addDays, getWeekDays, getWeekStart, isDateInWeek } from "./week.ts";
 import type { CommissionTier } from "../types/domain.ts";
 
@@ -106,4 +107,29 @@ test("areCommissionTiersEqual compares tiers accurately with float rate toleranc
   assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, modifiedName), false);
 
   assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, DEFAULT_TIERS.slice(0, 2)), false);
+});
+
+test("normalizeLoginAccount supports short usernames and standard emails", () => {
+  assert.deepEqual(normalizeLoginAccount("Admin"), {
+    ok: true,
+    email: "admin@salespulse.cn",
+    autoCompleted: true,
+  });
+  assert.deepEqual(normalizeLoginAccount(" sales1 "), {
+    ok: true,
+    email: "sales1@salespulse.cn",
+    autoCompleted: true,
+  });
+  assert.deepEqual(normalizeLoginAccount("ljk122300@gmail.com"), {
+    ok: true,
+    email: "ljk122300@gmail.com",
+    autoCompleted: false,
+  });
+  assert.deepEqual(normalizeLoginAccount("test@abc"), {
+    ok: true,
+    email: "test@abc.cn",
+    autoCompleted: true,
+  });
+  assert.equal(normalizeLoginAccount("测试账号").ok, false);
+  assert.equal(normalizeLoginAccount("a b@qq.com").ok, false);
 });

@@ -777,16 +777,16 @@ export default function SettingsPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                  登录邮箱 <span className="text-red-500">*</span>
+                  登录账号 / 邮箱 <span className="text-red-500">*</span>
                 </label>
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={empForm.email}
                   onChange={(e) =>
                     setEmpForm((s) => ({ ...s, email: e.target.value }))
                   }
-                  placeholder="zhangyue@salespulse.cn"
+                  placeholder="如 zhangyue 或 zhangyue@salespulse.cn"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500"
                 />
               </div>
