@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  areCommissionTiersEqual,
   calculateOrderCommission,
   matchCommissionTier,
   validateCommissionTiers,
@@ -85,4 +86,24 @@ test("week utilities compute Monday-to-Sunday natural week consistently", () => 
   assert.equal(isDateInWeek("2026-11-30", weekStart), true);
   assert.equal(isDateInWeek("2026-12-06", weekStart), true);
   assert.equal(isDateInWeek(addDays(weekStart, 7), weekStart), false);
+});
+
+test("areCommissionTiersEqual compares tiers accurately with float rate tolerance", () => {
+  const cloned = DEFAULT_TIERS.map((t) => ({
+    ...t,
+    rate: (Math.round(t.rate * 1000) / 10) / 100,
+  }));
+  assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, cloned), true);
+
+  const modifiedRate = DEFAULT_TIERS.map((t, i) =>
+    i === 0 ? { ...t, rate: 0.06 } : t,
+  );
+  assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, modifiedRate), false);
+
+  const modifiedName = DEFAULT_TIERS.map((t, i) =>
+    i === 1 ? { ...t, name: "进阶档" } : t,
+  );
+  assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, modifiedName), false);
+
+  assert.equal(areCommissionTiersEqual(DEFAULT_TIERS, DEFAULT_TIERS.slice(0, 2)), false);
 });

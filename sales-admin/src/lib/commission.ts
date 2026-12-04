@@ -20,6 +20,26 @@ export function sortTiers(tiers: CommissionTier[]): CommissionTier[] {
 }
 
 /**
+ * 比较两份提成档位配置是否完全一致（比例按万分之一精度对齐以避免浮点数误差）。
+ */
+export function areCommissionTiersEqual(
+  a: CommissionTier[],
+  b: CommissionTier[],
+): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((tier, idx) => {
+    const other = b[idx];
+    return (
+      tier.id === other.id &&
+      tier.name === other.name &&
+      tier.minAmount === other.minAmount &&
+      tier.maxAmount === other.maxAmount &&
+      Math.round(tier.rate * 10000) === Math.round(other.rate * 10000)
+    );
+  });
+}
+
+/**
  * 根据单笔成交金额匹配对应的分档提成规则（左闭右开区间 [minAmount, maxAmount)）。
  */
 export function matchCommissionTier(

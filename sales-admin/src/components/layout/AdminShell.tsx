@@ -36,10 +36,12 @@ const NAV_ITEMS: NavItem[] = [
 export function AdminShell({
   title,
   subtitle,
+  beforeLeave,
   children,
 }: {
   title: string;
   subtitle?: string;
+  beforeLeave?: (proceed: () => void) => boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -76,6 +78,13 @@ export function AdminShell({
   const isAdmin = currentUser.role === "admin";
   const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
   const activeUsers = state.employees.filter((e) => e.active);
+
+  const runWithGuard = (action: () => void) => {
+    if (beforeLeave && !beforeLeave(action)) {
+      return;
+    }
+    action();
+  };
 
   const handleReset = () => {
     resetDemoData();
@@ -135,7 +144,17 @@ export function AdminShell({
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => {
+                  if (item.href !== pathname && beforeLeave) {
+                    e.preventDefault();
+                    runWithGuard(() => {
+                      setMobileMenuOpen(false);
+                      router.push(item.href);
+                    });
+                    return;
+                  }
+                  setMobileMenuOpen(false);
+                }}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -231,8 +250,10 @@ export function AdminShell({
                         key={emp.id}
                         type="button"
                         onClick={() => {
-                          quickLogin(emp.id);
                           setSwitcherOpen(false);
+                          if (emp.id !== currentUser.id) {
+                            runWithGuard(() => quickLogin(emp.id));
+                          }
                         }}
                         className={cn(
                           "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
@@ -263,7 +284,7 @@ export function AdminShell({
 
             <button
               type="button"
-              onClick={handleReset}
+              onClick={() => runWithGuard(handleReset)}
               title="恢复初始演示数据"
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
@@ -273,10 +294,12 @@ export function AdminShell({
 
             <button
               type="button"
-              onClick={() => {
-                logout();
-                router.push("/login");
-              }}
+              onClick={() =>
+                runWithGuard(() => {
+                  logout();
+                  router.push("/login");
+                })
+              }
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
             >
               <LogOut className="h-3.5 w-3.5" />

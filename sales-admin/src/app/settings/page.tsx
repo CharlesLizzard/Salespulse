@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Calculator,
   History,
   Info,
   Plus,
+  RotateCcw,
   Save,
   ShieldAlert,
   Sliders,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import {
+  areCommissionTiersEqual,
   calculateOrderCommission,
   formatCurrency,
   formatRate,
@@ -36,10 +39,13 @@ export default function SettingsPage() {
   } = useAppStore();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("tiers");
-  const [draftTiers, setDraftTiers] = useState<CommissionTier[]>(() => state.tiers);
+  const [draftTiers, setDraftTiers] = useState<CommissionTier[] | null>(null);
   const [tierError, setTierError] = useState<string | null>(null);
   const [tierSuccess, setTierSuccess] = useState<string | null>(null);
   const [simAmountStr, setSimAmountStr] = useState("12000");
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<(() => void) | null>(
+    null,
+  );
 
   const [empModalOpen, setEmpModalOpen] = useState(false);
   const [empForm, setEmpForm] = useState<{
@@ -56,15 +62,37 @@ export default function SettingsPage() {
   const [empError, setEmpError] = useState<string | null>(null);
   const [empSuccess, setEmpSuccess] = useState<string | null>(null);
 
+  const editableTiers = useMemo(
+    () => draftTiers ?? state.tiers,
+    [draftTiers, state.tiers],
+  );
+
+  const hasUnsavedChanges = useMemo(
+    () =>
+      draftTiers !== null && !areCommissionTiersEqual(draftTiers, state.tiers),
+    [draftTiers, state.tiers],
+  );
+
+  // 存在未保存改动时，拦截浏览器刷新或关闭标签页
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
   const simPreview = useMemo(() => {
     const val = Number(simAmountStr);
     if (!Number.isFinite(val) || val <= 0) return null;
     try {
-      return calculateOrderCommission(val, draftTiers);
+      return calculateOrderCommission(val, editableTiers);
     } catch {
       return null;
     }
-  }, [simAmountStr, draftTiers]);
+  }, [simAmountStr, editableTiers]);
 
   // 角色拦截：普通销售无权限访问系统设置
   if (currentUser && currentUser.role !== "admin") {
@@ -90,14 +118,19 @@ export default function SettingsPage() {
     );
   }
 
-  const handleUpdateTier = (
-    idx: number,
-    patch: Partial<CommissionTier>,
-  ) => {
+  const guardUnsavedLeave = (proceed: () => void): boolean => {
+    if (!hasUnsavedChanges) return true;
+    setPendingLeaveAction(() => proceed);
+    return false;
+  };
+
+  const handleUpdateTier = (idx: number, patch: Partial<CommissionTier>) => {
     setTierError(null);
     setTierSuccess(null);
     setDraftTiers((prev) =>
-      prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+      (prev ?? state.tiers).map((item, i) =>
+        i === idx ? { ...item, ...patch } : item,
+      ),
     );
   };
 
@@ -105,7 +138,7 @@ export default function SettingsPage() {
     setTierError(null);
     setTierSuccess(null);
     setDraftTiers((prev) => {
-      const next = [...prev];
+      const next = [...(prev ?? state.tiers)];
       const last = next[next.length - 1];
       const splitPoint = last ? last.minAmount + 10000 : 0;
       if (last && last.maxAmount === null) {
@@ -123,11 +156,11 @@ export default function SettingsPage() {
   };
 
   const handleRemoveTier = (idx: number) => {
-    if (draftTiers.length <= 1) return;
+    if (editableTiers.length <= 1) return;
     setTierError(null);
     setTierSuccess(null);
     setDraftTiers((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
+      const next = (prev ?? state.tiers).filter((_, i) => i !== idx);
       next[0] = { ...next[0], minAmount: 0 };
       next[next.length - 1] = { ...next[next.length - 1], maxAmount: null };
       return next;
@@ -137,12 +170,42 @@ export default function SettingsPage() {
   const handleSaveTiers = () => {
     setTierError(null);
     setTierSuccess(null);
-    const res = saveCommissionTiers(draftTiers);
+    const res = saveCommissionTiers(editableTiers);
     if (!res.ok) {
       setTierError(res.error ?? "规则校验失败");
       return;
     }
+    setDraftTiers(null);
     setTierSuccess(res.message ?? "保存成功");
+  };
+
+  const handleDiscardChanges = () => {
+    setDraftTiers(null);
+    setTierError(null);
+    setTierSuccess("已放弃修改，继续保持原有提成规则");
+  };
+
+  const handleModalDiscardAndLeave = () => {
+    const proceed = pendingLeaveAction;
+    setDraftTiers(null);
+    setTierError(null);
+    setPendingLeaveAction(null);
+    proceed?.();
+  };
+
+  const handleModalSaveAndLeave = () => {
+    const res = saveCommissionTiers(editableTiers);
+    if (!res.ok) {
+      setPendingLeaveAction(null);
+      setActiveTab("tiers");
+      setTierError(res.error ?? "规则校验失败");
+      return;
+    }
+    const proceed = pendingLeaveAction;
+    setDraftTiers(null);
+    setTierSuccess(res.message ?? "保存成功");
+    setPendingLeaveAction(null);
+    proceed?.();
   };
 
   const handleAddEmployee = (e: React.FormEvent) => {
@@ -173,6 +236,7 @@ export default function SettingsPage() {
     <AdminShell
       title="员工管理与提成规则"
       subtitle="配置单笔成交价格分档比例、维护团队账号并追溯全部关键操作记录"
+      beforeLeave={guardUnsavedLeave}
     >
       <div className="space-y-5">
         {/* 页签切换 */}
@@ -184,7 +248,14 @@ export default function SettingsPage() {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  if (
+                    tab.key !== activeTab &&
+                    guardUnsavedLeave(() => setActiveTab(tab.key))
+                  ) {
+                    setActiveTab(tab.key);
+                  }
+                }}
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors",
                   active
@@ -223,14 +294,53 @@ export default function SettingsPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={!hasUnsavedChanges}
                     onClick={handleSaveTiers}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
+                      hasUnsavedChanges
+                        ? "cursor-pointer bg-blue-600 text-white shadow-xs hover:bg-blue-700"
+                        : "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400",
+                    )}
                   >
+                    {hasUnsavedChanges && (
+                      <span className="h-2 w-2 rounded-full bg-amber-300" />
+                    )}
                     <Save className="h-3.5 w-3.5" />
-                    保存规则
+                    {hasUnsavedChanges ? "保存规则" : "无改动"}
                   </button>
                 </div>
               </div>
+
+              {/* 未保存改动提醒条 */}
+              {hasUnsavedChanges && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      检测到提成档位有未保存的改动：点击「保存规则」将按新规则生效；若不保存，系统将继续沿用原有规则。
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDiscardChanges}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-medium text-amber-900 transition-colors hover:bg-amber-100/70"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      放弃修改（保持原规则）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveTiers}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 font-medium text-white transition-colors hover:bg-amber-700"
+                    >
+                      <Save className="h-3 w-3" />
+                      立即保存新规则
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-xs">
@@ -244,9 +354,9 @@ export default function SettingsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {draftTiers.map((tier, idx) => {
+                    {editableTiers.map((tier, idx) => {
                       const isFirst = idx === 0;
-                      const isLast = idx === draftTiers.length - 1;
+                      const isLast = idx === editableTiers.length - 1;
                       return (
                         <tr key={tier.id}>
                           <td className="py-2.5 pr-2">
@@ -313,7 +423,7 @@ export default function SettingsPage() {
                           <td className="py-2.5 text-right">
                             <button
                               type="button"
-                              disabled={draftTiers.length <= 1}
+                              disabled={editableTiers.length <= 1}
                               onClick={() => handleRemoveTier(idx)}
                               className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
                               title="删除档位"
@@ -351,12 +461,24 @@ export default function SettingsPage() {
 
             {/* 提成试算器 */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4">
-              <div className="flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-blue-600" />
-                <h3 className="text-sm font-semibold text-slate-900">提成试算器</h3>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Calculator className="h-4 w-4 text-blue-600" />
+                  <h3 className="text-sm font-semibold text-slate-900">提成试算器</h3>
+                </div>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    hasUnsavedChanges
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-slate-100 text-slate-600",
+                  )}
+                >
+                  {hasUnsavedChanges ? "草稿预览（未保存）" : "当前生效规则"}
+                </span>
               </div>
               <p className="mt-1 text-xs text-slate-500">
-                输入任意单笔订单成交价，即时验证当前草稿档位的计算结果。
+                输入任意单笔订单成交价，即时验证当前档位的计算结果。
               </p>
 
               <div className="mt-4">
@@ -535,6 +657,50 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+
+      {/* 未保存改动离开确认弹窗 */}
+      {pendingLeaveAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  提成档位有未保存的修改
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  是否保存刚才修改的档位规则？保存后新订单将按新规则计算；如果不保存，系统会丢弃本次改动并继续保持之前的规则。
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingLeaveAction(null)}
+                className="cursor-pointer rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                继续编辑
+              </button>
+              <button
+                type="button"
+                onClick={handleModalDiscardAndLeave}
+                className="cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              >
+                不保存，保持原规则
+              </button>
+              <button
+                type="button"
+                onClick={handleModalSaveAndLeave}
+                className="cursor-pointer rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
+              >
+                保存并按新规则生效
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 新增员工弹窗 */}
       {empModalOpen && (
