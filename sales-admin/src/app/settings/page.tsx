@@ -31,12 +31,15 @@ type SettingsTab = "tiers" | "employees" | "logs";
 
 export default function SettingsPage() {
   const {
+    storageMode,
     state,
     currentUser,
     saveCommissionTiers,
     addEmployee,
     toggleEmployeeActive,
+    updateEmployeeRole,
   } = useAppStore();
+  const isCloud = storageMode === "supabase";
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("tiers");
   const [draftTiers, setDraftTiers] = useState<CommissionTier[] | null>(null);
@@ -167,10 +170,10 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSaveTiers = () => {
+  const handleSaveTiers = async () => {
     setTierError(null);
     setTierSuccess(null);
-    const res = saveCommissionTiers(editableTiers);
+    const res = await saveCommissionTiers(editableTiers);
     if (!res.ok) {
       setTierError(res.error ?? "规则校验失败");
       return;
@@ -193,8 +196,8 @@ export default function SettingsPage() {
     proceed?.();
   };
 
-  const handleModalSaveAndLeave = () => {
-    const res = saveCommissionTiers(editableTiers);
+  const handleModalSaveAndLeave = async () => {
+    const res = await saveCommissionTiers(editableTiers);
     if (!res.ok) {
       setPendingLeaveAction(null);
       setActiveTab("tiers");
@@ -208,10 +211,10 @@ export default function SettingsPage() {
     proceed?.();
   };
 
-  const handleAddEmployee = (e: React.FormEvent) => {
+  const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     setEmpError(null);
-    const res = addEmployee(empForm);
+    const res = await addEmployee(empForm);
     if (!res.ok) {
       setEmpError(res.error ?? "添加失败");
       return;
@@ -540,19 +543,31 @@ export default function SettingsPage() {
                     {empSuccess}
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmpError(null);
-                    setEmpModalOpen(true);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
-                >
-                  <Plus className="h-4 w-4" />
-                  新增员工
-                </button>
+                {!isCloud && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmpError(null);
+                      setEmpModalOpen(true);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    新增员工
+                  </button>
+                )}
               </div>
             </div>
+
+            {isCloud && (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <span>
+                  <strong>云端账号管理说明：</strong>
+                  新销售只需在登录页点击「注册新账号」自行注册，账号会自动出现在下方列表，你可在此随时切换其角色（普通销售 ↔ 管理员）或停用账号。
+                </span>
+              </div>
+            )}
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -597,14 +612,40 @@ export default function SettingsPage() {
                         </span>
                       </td>
                       <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          disabled={emp.id === currentUser?.id}
-                          onClick={() => toggleEmployeeActive(emp.id)}
-                          className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          {emp.active ? "停用" : "恢复启用"}
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={emp.id === currentUser?.id}
+                            onClick={() => {
+                              const nextRole: UserRole =
+                                emp.role === "admin" ? "sales" : "admin";
+                              void updateEmployeeRole(emp.id, nextRole).then((res) => {
+                                if (res.ok && res.message) {
+                                  setEmpSuccess(res.message);
+                                  setTimeout(() => setEmpSuccess(null), 3500);
+                                }
+                              });
+                            }}
+                            className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {emp.role === "admin" ? "改为销售" : "设为管理员"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={emp.id === currentUser?.id}
+                            onClick={() => {
+                              void toggleEmployeeActive(emp.id).then((res) => {
+                                if (res.ok && res.message) {
+                                  setEmpSuccess(res.message);
+                                  setTimeout(() => setEmpSuccess(null), 3500);
+                                }
+                              });
+                            }}
+                            className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {emp.active ? "停用" : "恢复启用"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

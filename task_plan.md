@@ -8,11 +8,11 @@
 
 ## 下一步
 
-用户创建免费 Supabase 项目，在 SQL Editor 执行 `sales-admin/supabase/schema.sql`，并配置 `sales-admin/.env.local` 后，即可将 `store.tsx` 切换为真实 Supabase 读写与登录。
+重启本地开发服务器加载 `.env.local`，注册第 1 个管理员账号和第 2 个普通销售账号，完成双账号云端实测与 RLS 隔离验收后即可部署上线（Vercel）。
 
 ## 当前阶段
 
-阶段 3
+阶段 4
 
 ## 各阶段
 
@@ -32,16 +32,16 @@
 ### 阶段 3：接入 Supabase 真实数据库与账号认证
 - [x] 编写含 5 张表、索引、注册触发器与严格 RLS 策略的建表 SQL（`sales-admin/supabase/schema.sql`）
 - [x] 安装 `@supabase/supabase-js`、`@supabase/ssr` 并准备好环境变量模板与浏览器/服务端客户端工具
-- [ ] 用户创建 Supabase 项目、执行建表 SQL 并配置 `sales-admin/.env.local`
-- [ ] 将 `localStorage` 演示数据源替换为 Supabase SSR + 客户端真实读写
-- [ ] 接入 Supabase Auth 真实账号密码登录与会话保持
-- **状态：** in_progress
+- [x] 创建 Supabase 项目（`mqhxhuryoyyljgrvgref`）、执行建表 SQL（5 张表 + 3 档默认规则）并配置 `sales-admin/.env.local`
+- [x] 将演示数据源接入 Supabase 云端数据库读写（保留本地无密钥演示回退）
+- [x] 接入 Supabase Auth 真实账号注册/登录与会话保持
+- **状态：** complete
 
 ### 阶段 4：补齐企业级安全策略（RLS 隔离、数据校验、备份）
-- [ ] 在 PostgreSQL 启用行级安全（RLS）策略，确保数据库层面强制隔离管理员与普通销售权限
-- [ ] 补充服务端输入校验、提成重算防篡改及操作审计日志持久化
-- [ ] 配置环境变量分离与数据库备份方案
-- **状态：** pending
+- [x] 在 PostgreSQL 启用行级安全（RLS）策略，数据库层面强制隔离管理员与普通销售权限
+- [ ] 使用真实管理员与普通销售双账号在线验证数据读写、角色切换与 RLS 权限隔离
+- [ ] 配置服务端重算兜底校验、环境变量与数据库备份方案
+- **状态：** in_progress
 
 ### 阶段 5：浏览器自动化验收与公网部署上线
 - [ ] 使用 `agent-browser` 自动遍历登录、排班、复制上周、录单计提、改规则、权限隔离全流程

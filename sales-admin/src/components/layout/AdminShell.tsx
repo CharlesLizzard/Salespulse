@@ -7,6 +7,7 @@ import {
   BarChart3,
   CalendarDays,
   ChevronDown,
+  Cloud,
   LogOut,
   Menu,
   ReceiptText,
@@ -49,6 +50,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const {
+    storageMode,
     isHydrated,
     currentUser,
     state,
@@ -56,6 +58,7 @@ export function AdminShell({
     logout,
     resetDemoData,
   } = useAppStore();
+  const isCloud = storageMode === "supabase";
 
   const isClientMounted = useSyncExternalStore(
     emptySubscribe,
@@ -224,88 +227,109 @@ export function AdminShell({
               </span>
             )}
 
-            {/* 演示模式快捷切换角色（方便体验管理员/销售隔离） */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setSwitcherOpen((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-              >
-                <span
-                  className={cn(
-                    "inline-block h-2 w-2 rounded-full",
-                    isAdmin ? "bg-blue-600" : "bg-emerald-500",
-                  )}
-                />
-                <span>
-                  {currentUser.name}（{isAdmin ? "管理员" : "销售"}）
+            {isCloud ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-xs font-medium text-emerald-700">
+                  <Cloud className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">云端已连接</span>
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-              </button>
-
-              {switcherOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setSwitcherOpen(false)}
+                <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
+                  <span
+                    className={cn(
+                      "inline-block h-2 w-2 rounded-full",
+                      isAdmin ? "bg-blue-600" : "bg-emerald-500",
+                    )}
                   />
-                  <div className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-                    <div className="px-2.5 py-1.5 text-[11px] font-medium text-slate-400">
-                      切换体验视角（演示快捷切换）
-                    </div>
-                    {activeUsers.map((emp) => (
-                      <button
-                        key={emp.id}
-                        type="button"
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          if (emp.id !== currentUser.id) {
-                            runWithGuard(() => quickLogin(emp.id));
-                          }
-                        }}
-                        className={cn(
-                          "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
-                          emp.id === currentUser.id
-                            ? "bg-blue-50 font-semibold text-blue-700"
-                            : "text-slate-700 hover:bg-slate-100",
-                        )}
-                      >
-                        <span>
-                          {emp.name} · {emp.team}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded px-1.5 py-0.5 text-[10px]",
-                            emp.role === "admin"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-slate-100 text-slate-600",
-                          )}
-                        >
-                          {emp.role === "admin" ? "管理员" : "销售"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+                  <span>
+                    {currentUser.name}（{isAdmin ? "管理员" : "销售"}）
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* 演示模式快捷切换角色（方便体验管理员/销售隔离） */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSwitcherOpen((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-2 w-2 rounded-full",
+                        isAdmin ? "bg-blue-600" : "bg-emerald-500",
+                      )}
+                    />
+                    <span>
+                      {currentUser.name}（{isAdmin ? "管理员" : "销售"}）
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
 
-            <button
-              type="button"
-              onClick={() => runWithGuard(handleReset)}
-              title="恢复初始演示数据"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">重置数据</span>
-            </button>
+                  {switcherOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setSwitcherOpen(false)}
+                      />
+                      <div className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                        <div className="px-2.5 py-1.5 text-[11px] font-medium text-slate-400">
+                          切换体验视角（演示快捷切换）
+                        </div>
+                        {activeUsers.map((emp) => (
+                          <button
+                            key={emp.id}
+                            type="button"
+                            onClick={() => {
+                              setSwitcherOpen(false);
+                              if (emp.id !== currentUser.id) {
+                                runWithGuard(() => quickLogin(emp.id));
+                              }
+                            }}
+                            className={cn(
+                              "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
+                              emp.id === currentUser.id
+                                ? "bg-blue-50 font-semibold text-blue-700"
+                                : "text-slate-700 hover:bg-slate-100",
+                            )}
+                          >
+                            <span>
+                              {emp.name} · {emp.team}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded px-1.5 py-0.5 text-[10px]",
+                                emp.role === "admin"
+                                  ? "bg-blue-100 text-blue-700"
+                                  : "bg-slate-100 text-slate-600",
+                              )}
+                            >
+                              {emp.role === "admin" ? "管理员" : "销售"}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => runWithGuard(handleReset)}
+                  title="恢复初始演示数据"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">重置数据</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
               onClick={() =>
                 runWithGuard(() => {
-                  logout();
-                  router.push("/login");
+                  void logout().then(() => router.push("/login"));
                 })
               }
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"

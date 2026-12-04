@@ -59,17 +59,19 @@ export default function SchedulePage() {
     });
   }, [weekDays, visibleEmployees, shiftMap]);
 
-  const handleSelectShift = (employeeId: string, date: string, shift: ShiftType) => {
-    const res = setShift(employeeId, date, shift);
+  const handleSelectShift = async (
+    employeeId: string,
+    date: string,
+    shift: ShiftType,
+  ) => {
     setActiveCell(null);
-    if (res.ok) {
-      setBannerMsg("班次已更新");
-      setTimeout(() => setBannerMsg(null), 2000);
-    }
+    const res = await setShift(employeeId, date, shift);
+    setBannerMsg(res.ok ? "班次已更新" : (res.error ?? "班次更新失败"));
+    setTimeout(() => setBannerMsg(null), 2500);
   };
 
-  const handleConfirmCopyLastWeek = () => {
-    const res = copyLastWeekSchedule(weekStart);
+  const handleConfirmCopyLastWeek = async () => {
+    const res = await copyLastWeekSchedule(weekStart);
     setCopyDialogOpen(false);
     setBannerMsg(res.message ?? res.error ?? null);
     setTimeout(() => setBannerMsg(null), 3500);

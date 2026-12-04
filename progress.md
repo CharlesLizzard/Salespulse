@@ -3,7 +3,7 @@
 ## 会话：2026-12-04
 
 ### 当前状态
-- **阶段：** 3 进行中（已完成学习笔记、Supabase 建表与 RLS 脚本 `schema.sql`、SDK 安装与客户端封装，等待用户配置云端项目密钥）
+- **阶段：** 3 已完成 → 进入阶段 4（双账号实测与上线前安全检查）
 - **开始时间：** 2026-12-04
 
 ### 已执行操作
@@ -14,16 +14,16 @@
 - 在 `sales-admin/` 初始化 Next.js 16.5.0 + TypeScript + Tailwind CSS v4 工程，安装 `lucide-react`、`clsx`、`tailwind-merge`。
 - 实现核心领域逻辑（`src/types/domain.ts`、`src/lib/commission.ts`、`src/lib/week.ts`、`src/lib/seed-data.ts`、`src/lib/store.tsx`）。
 - 完成 5 个完整可交互后台页面（`/login`、`/`、`/schedule`、`/orders`、`/settings`）与双角色隔离及未保存改动保护。
-- 准备阶段 3：编写 `sales-admin/supabase/schema.sql`，安装 `@supabase/supabase-js` 与 `@supabase/ssr`，创建 `.env.example` 与 `src/lib/supabase/` 客户端工具。
+- 阶段 3 落地：在 Supabase 项目 `mqhxhuryoyyljgrvgref` 成功执行 `schema.sql`（5 张表 + 3 档默认规则 + RLS 策略），本地创建 `.env.local`（已被 `.gitignore` 忽略），完成 `src/lib/supabase/repository.ts` 与全页面真实云端 Auth/CRUD 接入，并推送至 GitHub。
 
 ### 测试结果
 | 测试 | 预期 | 实际 | 状态 |
 |------|------|------|------|
-| `node --test src/lib/commission.test.ts` | 4 项核心逻辑单测通过 | 4/4 通过 | pass |
+| `node --test src/lib/commission.test.ts` | 5 项核心逻辑单测通过 | 5/5 通过 | pass |
 | `npx tsc --noEmit` | 0 个类型错误 | 0 错误 | pass |
 | `npm run lint` | 0 个 ESLint 错误 | 0 错误 0 警告 | pass |
-| `npm run build` | 5 个路由全部构建成功 | 全部 Static 预渲染通过 | pass |
-| 生产服务启动 + 5 路由 HTTP 冒烟 | `/login`, `/`, `/schedule`, `/orders`, `/settings` 均返回 200 | 全部返回 HTTP 200 | pass |
+| `npm run build` | 加载 `.env.local` 后 5 个路由全部构建成功 | 全部 Static 预渲染通过 | pass |
+| Supabase SQL 验证 | `public` 下 5 张表创建且 `commission_tiers` = 3 条 | 5 张表就绪，`tier_count = 3` | pass |
 
 ### 错误
 | 错误 | 解决方案 |

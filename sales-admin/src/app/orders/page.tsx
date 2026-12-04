@@ -38,6 +38,7 @@ export default function OrdersPage() {
   const [tierFilter, setTierFilter] = useState("all");
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [editingOrder, setEditingOrder] = useState<SalesOrder | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SalesOrder | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
@@ -156,37 +157,49 @@ export default function OrdersPage() {
     setModalOpen(true);
   };
 
-  const handleSaveOrder = (e: React.FormEvent) => {
+  const handleSaveOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
+    setSubmitting(true);
 
-    const amount = Number(formState.amountStr);
-    const payload: OrderInput = {
-      employeeId: formState.employeeId,
-      customerName: formState.customerName,
-      amount,
-      orderDate: formState.orderDate,
-      note: formState.note,
-    };
+    try {
+      const amount = Number(formState.amountStr);
+      const payload: OrderInput = {
+        employeeId: formState.employeeId,
+        customerName: formState.customerName,
+        amount,
+        orderDate: formState.orderDate,
+        note: formState.note,
+      };
 
-    const res = editingOrder
-      ? updateOrder(editingOrder.id, payload)
-      : addOrder(payload);
+      const res = editingOrder
+        ? await updateOrder(editingOrder.id, payload)
+        : await addOrder(payload);
 
-    if (!res.ok) {
-      setFormError(res.error ?? "保存失败");
-      return;
+      if (!res.ok) {
+        setFormError(res.error ?? "保存失败");
+        return;
+      }
+
+      setModalOpen(false);
+      if (res.message) showToast(res.message);
+    } finally {
+      setSubmitting(false);
     }
-
-    setModalOpen(false);
-    if (res.message) showToast(res.message);
   };
 
-  const handleConfirmDelete = () => {
-    if (!deleteTarget) return;
-    const res = deleteOrder(deleteTarget.id);
-    setDeleteTarget(null);
-    if (res.ok && res.message) showToast(res.message);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await deleteOrder(deleteTarget.id);
+      setDeleteTarget(null);
+      if (res.ok && res.message) showToast(res.message);
+      else if (res.error) showToast(res.error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleExportCsv = () => {
