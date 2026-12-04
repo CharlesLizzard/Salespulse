@@ -1,0 +1,19 @@
+# Dependencies & build artifacts
+sales-admin/node_modules/
+sales-admin/.next/
+sales-admin/out/
+sales-admin/build/
+
+# Unrelated pre-existing folder in workspace
+sales-ops-admin/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

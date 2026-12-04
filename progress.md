@@ -1,0 +1,31 @@
+﻿# 进度日志
+
+## 会话：2026-12-04
+
+### 当前状态
+- **阶段：** 2 已完成 → 待进入阶段 3（接入 Supabase 云端数据库与真实登录）
+- **开始时间：** 2026-12-04
+
+### 已执行操作
+- 与用户完成业务对齐：确定销售团队场景、单笔分档提成规则、按周二维表格点选+一键复制上周排班、管理员/销售双角色隔离。
+- 初始化并维护持久化规划文件 `task_plan.md`、`findings.md`、`progress.md`。
+- 编写企业级产品需求文档 `docs/PRD.md`。
+- 在 `sales-admin/` 初始化 Next.js 16.5.0 + TypeScript + Tailwind CSS v4 工程，安装 `lucide-react`、`clsx`、`tailwind-merge`。
+- 实现核心领域逻辑（`src/types/domain.ts`、`src/lib/commission.ts`、`src/lib/week.ts`、`src/lib/seed-data.ts`、`src/lib/store.tsx`）。
+- 完成 5 个完整可交互后台页面（`/login`、`/`、`/schedule`、`/orders`、`/settings`）与双角色隔离。
+- 在工作区根目录统一初始化 Git 仓库并提交首个 V1 存档。
+
+### 测试结果
+| 测试 | 预期 | 实际 | 状态 |
+|------|------|------|------|
+| `node --test src/lib/commission.test.ts` | 4 项核心逻辑单测通过 | 4/4 通过 | pass |
+| `npx tsc --noEmit` | 0 个类型错误 | 0 错误 | pass |
+| `npm run lint` | 0 个 ESLint 错误 | 0 错误 0 警告 | pass |
+| `npm run build` | 5 个路由全部构建成功 | 全部 Static 预渲染通过 | pass |
+| 生产服务启动 + 5 路由 HTTP 冒烟 | `/login`, `/`, `/schedule`, `/orders`, `/settings` 均返回 200 | 全部返回 HTTP 200 | pass |
+
+### 错误
+| 错误 | 解决方案 |
+|------|---------|
+| `store.tsx` 中 `useEffect` 内同步 `setState` 触发 ESLint 报错 | 改用 `useSyncExternalStore` 实现无水合冲突的本地存储同步 |
+| Next.js 16.5 `cacheComponents` 预渲染检测到客户端 `new Date()` | 拆分 `SERVER_SNAPSHOT` 与客户端水合后日期并在 `layout.tsx` 包裹 `<Suspense>` |
