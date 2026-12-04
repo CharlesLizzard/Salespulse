@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -33,6 +33,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/settings", label: "员工与提成规则", icon: Settings, adminOnly: true },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function AdminShell({
   title,
   subtitle,
@@ -55,17 +57,23 @@ export function AdminShell({
     resetDemoData,
   } = useAppStore();
 
+  const isClientMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isHydrated && !currentUser) {
+    if (isClientMounted && isHydrated && !currentUser) {
       router.replace("/login");
     }
-  }, [isHydrated, currentUser, router]);
+  }, [isClientMounted, isHydrated, currentUser, router]);
 
-  if (!isHydrated || !currentUser) {
+  if (!isClientMounted || !isHydrated || !currentUser) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-4 text-sm text-slate-500 shadow-xs">

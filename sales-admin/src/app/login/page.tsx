@@ -1,23 +1,30 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Mail, ShieldCheck, UserCheck } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
+const emptySubscribe = () => () => {};
+
 export default function LoginPage() {
   const router = useRouter();
   const { isHydrated, currentUser, state, login, quickLogin } = useAppStore();
+  const isClientMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const [email, setEmail] = useState("admin@salespulse.cn");
   const [password, setPassword] = useState("admin123");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isHydrated && currentUser) {
+    if (isClientMounted && isHydrated && currentUser) {
       router.replace("/");
     }
-  }, [isHydrated, currentUser, router]);
+  }, [isClientMounted, isHydrated, currentUser, router]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +59,11 @@ export default function LoginPage() {
       desc: "切换另一名销售，验证数据严格隔离",
       isAdmin: false,
     },
-  ].filter((item) => state.employees.some((e) => e.id === item.id && e.active));
+  ].filter((item) =>
+    !isClientMounted
+      ? true
+      : state.employees.some((e) => e.id === item.id && e.active),
+  );
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10">

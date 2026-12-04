@@ -68,6 +68,7 @@
 |------|---------|---------|
 | React 19 ESLint `react-hooks/set-state-in-effect` 报错 | 1 | 将 `store.tsx` 重构为 `useSyncExternalStore` 读写 `localStorage` |
 | Next.js 16.5 `cacheComponents` 预渲染报错（客户端组件直接调用 `new Date()`） | 1 | 使用纯静态 `SERVER_SNAPSHOT` 锚点、`loadClientSnapshot` 客户端水合真实日期并在 `layout.tsx` 包裹 `<Suspense>` |
+| `AppStoreProvider` 在 `RootLayout` 先于 Next.js `<LoadingBoundary>` 水合导致 `AdminShell` 出现 Hydration Mismatch | 1 | 在 `AdminShell` 与 `LoginPage` 内部分别增加本地 `useSyncExternalStore` 挂载门禁，确保各自边界内首帧水合一致 |
 
 ## 备注
 - 随着工作推进，将阶段状态从 `pending` 更新为 `in_progress`，再更新为 `complete`。

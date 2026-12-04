@@ -29,3 +29,4 @@
 |------|---------|
 | `store.tsx` 中 `useEffect` 内同步 `setState` 触发 ESLint 报错 | 改用 `useSyncExternalStore` 实现无水合冲突的本地存储同步 |
 | Next.js 16.5 `cacheComponents` 预渲染检测到客户端 `new Date()` | 拆分 `SERVER_SNAPSHOT` 与客户端水合后日期并在 `layout.tsx` 包裹 `<Suspense>` |
+| `AppStoreProvider` 早于 Next.js `<LoadingBoundary>` 水合引起 `Recoverable Error` | 在 `AdminShell` 与 `LoginPage` 内部增加本地 `useSyncExternalStore` 水合门禁，并移入 `<AppStoreProvider>` 至 `<Suspense>` 内 |

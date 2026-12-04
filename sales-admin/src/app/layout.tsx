@@ -14,19 +14,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className="h-full antialiased">
+    <html lang="zh-CN" suppressHydrationWarning className="h-full antialiased">
       <body className="min-h-full bg-slate-50 text-slate-900">
-        <AppStoreProvider>
-          <Suspense
-            fallback={
-              <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-                正在加载销绩通工作台...
-              </div>
-            }
-          >
-            {children}
-          </Suspense>
-        </AppStoreProvider>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+              正在加载销绩通工作台...
+            </div>
+          }
+        >
+          <AppStoreProvider>{children}</AppStoreProvider>
+        </Suspense>
       </body>
     </html>
   );
