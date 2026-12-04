@@ -8,7 +8,7 @@
 
 ## 下一步
 
-在 Supabase 创建项目并执行 `docs/PRD.md` 第 8 章规划的 5 张表 SQL，进入阶段 3（接入真实数据库与账号认证）。
+用户创建免费 Supabase 项目，在 SQL Editor 执行 `sales-admin/supabase/schema.sql`，并配置 `sales-admin/.env.local` 后，即可将 `store.tsx` 切换为真实 Supabase 读写与登录。
 
 ## 当前阶段
 
@@ -30,10 +30,12 @@
 - **状态：** complete
 
 ### 阶段 3：接入 Supabase 真实数据库与账号认证
-- [ ] 创建 Supabase 项目并执行 5 张核心表建表 SQL（`profiles`, `commission_tiers`, `shift_schedules`, `sales_orders`, `audit_logs`）
+- [x] 编写含 5 张表、索引、注册触发器与严格 RLS 策略的建表 SQL（`sales-admin/supabase/schema.sql`）
+- [x] 安装 `@supabase/supabase-js`、`@supabase/ssr` 并准备好环境变量模板与浏览器/服务端客户端工具
+- [ ] 用户创建 Supabase 项目、执行建表 SQL 并配置 `sales-admin/.env.local`
 - [ ] 将 `localStorage` 演示数据源替换为 Supabase SSR + 客户端真实读写
 - [ ] 接入 Supabase Auth 真实账号密码登录与会话保持
-- **状态：** pending
+- **状态：** in_progress
 
 ### 阶段 4：补齐企业级安全策略（RLS 隔离、数据校验、备份）
 - [ ] 在 PostgreSQL 启用行级安全（RLS）策略，确保数据库层面强制隔离管理员与普通销售权限

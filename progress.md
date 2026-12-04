@@ -3,17 +3,18 @@
 ## 会话：2026-12-04
 
 ### 当前状态
-- **阶段：** 2 已完成 → 待进入阶段 3（接入 Supabase 云端数据库与真实登录）
+- **阶段：** 3 进行中（已完成学习笔记、Supabase 建表与 RLS 脚本 `schema.sql`、SDK 安装与客户端封装，等待用户配置云端项目密钥）
 - **开始时间：** 2026-12-04
 
 ### 已执行操作
 - 与用户完成业务对齐：确定销售团队场景、单笔分档提成规则、按周二维表格点选+一键复制上周排班、管理员/销售双角色隔离。
 - 初始化并维护持久化规划文件 `task_plan.md`、`findings.md`、`progress.md`。
 - 编写企业级产品需求文档 `docs/PRD.md`。
+- 创建技术学习笔记本 `docs/学习笔记.md`（沉淀第 1～3 课基础概念与排错原理）。
 - 在 `sales-admin/` 初始化 Next.js 16.5.0 + TypeScript + Tailwind CSS v4 工程，安装 `lucide-react`、`clsx`、`tailwind-merge`。
 - 实现核心领域逻辑（`src/types/domain.ts`、`src/lib/commission.ts`、`src/lib/week.ts`、`src/lib/seed-data.ts`、`src/lib/store.tsx`）。
-- 完成 5 个完整可交互后台页面（`/login`、`/`、`/schedule`、`/orders`、`/settings`）与双角色隔离。
-- 在工作区根目录统一初始化 Git 仓库并提交首个 V1 存档。
+- 完成 5 个完整可交互后台页面（`/login`、`/`、`/schedule`、`/orders`、`/settings`）与双角色隔离及未保存改动保护。
+- 准备阶段 3：编写 `sales-admin/supabase/schema.sql`，安装 `@supabase/supabase-js` 与 `@supabase/ssr`，创建 `.env.example` 与 `src/lib/supabase/` 客户端工具。
 
 ### 测试结果
 | 测试 | 预期 | 实际 | 状态 |
